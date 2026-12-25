@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#18251e"><meta name="description" content="GTA Przystałowice Małe – mobilna gra 3D">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>GTA: Przystałowice Małe</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18251e;color:#fff;font-family:system-ui,Arial;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}#hud{position:absolute;top:env(safe-area-inset-top,8px);left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;flex-wrap:wrap}.pill{background:#101a19d9;border:1px solid #ffffff30;border-radius:12px;padding:8px 11px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}#mission{position:absolute;top:58px;left:8px;max-width:75%;background:#101a19d9;padding:9px 12px;border-radius:10px;font-size:12px}#hint{position:absolute;top:105px;left:8px;max-width:80%;background:#101a19bb;padding:7px 10px;border-radius:9px;font-size:11px;color:#e5e9df}#controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;padding:0 12px;gap:10px}#steer,#actions{display:flex;gap:9px;align-items:end}button{border:1px solid #ffffff50;background:#172522df;color:white;border-radius:15px;min-width:58px;min-height:56px;padding:10px;font-weight:800;font-size:16px;box-shadow:0 3px 12px #0006;touch-action:none}button:active{background:#55765d}button.small{font-size:11px;min-width:54px;min-height:45px}#gas{background:#27633f}#panel{position:absolute;inset:0;background:#07110eeF;display:flex;align-items:center;justify-content:center;padding:22px}#panel>div{max-width:440px;background:#1c3028;border:1px solid #ffffff30;border-radius:20px;padding:22px;box-shadow:0 12px 50px #0009}h1{font-size:25px;line-height:1.1;margin:0 0 10px}p{line-height:1.45;color:#d9e3da;font-size:14px}#panel button{width:100%;margin-top:8px;background:#34794b}#mapbox{display:none;position:absolute;inset:12% 8%;background:#1b3325ee;border:2px solid #d5e0cb;border-radius:16px;padding:15px;text-align:center}#mapbox strong{display:block;margin-bottom:12px}#mapbox .town{display:inline-block;padding:8px;margin:6px;background:#526b45;border-radius:8px;font-size:12px}#mapbox button{margin-top:12px}
+</style>
+</head>
+<body><div id="game"></div>
+<div id="hud"><div class="pill">📍 PRZYSTAŁOWICE MAŁE</div><div class="pill" id="money">💵 500 zł</div><div class="pill" id="speed">0 km/h</div></div>
+<div id="mission">MISJA: Poznaj okolicę</div><div id="hint">Przytrzymaj gaz, aby jechać. Przyciski po prawej zmieniają tryb.</div>
+<div id="controls"><div id="steer"><button id="left">◀</button><button id="right">▶</button></div><div id="actions"><button class="small" id="mode">🚶‍♂️ PIESZO</button><button class="small" id="mapbtn">🗺️ MAPA</button><button id="brake">▼</button><button id="gas">GAZ ▲</button></div></div>
+<div id="mapbox"><strong>MAPA OKOLICY – ŚWIAT GRY</strong><div class="town">Przystałowice Małe<br>BAZA</div><br><span class="town">Ninków</span><span class="town">Rusinów</span><br><span class="town">Odrzywół</span><span class="town">Lasy i pola</span><p>Mapa jest na razie uproszczonym prototypem, a nie dokładnym odwzorowaniem geodezyjnym.</p><button id="closemap">ZAMKNIJ MAPĘ</button></div>
+<div id="panel"><div><h1>GTA: PRZYSTAŁOWICE MAŁE</h1><p>Mobilny prototyp 3D. Otwarty świat inspirowany okolicą Przystałowic Małych. Jedź, zwiedzaj i wykonuj zlecenia.</p><p><b>Sterowanie:</b> ◀ ▶ skręcanie · GAZ przyspiesza · ▼ hamuje · PIESZO zmienia tryb.</p><button id="play">▶ ROZPOCZNIJ GRĘ</button><p style="font-size:11px">Wersja demonstracyjna. Świat i misje będą rozbudowywane w kolejnych wersjach.</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8d7);scene.fog=new THREE.Fog(0x9bc8d7,90,330);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x596c3c,2));const sun=new THREE.DirectionalLight(0xfff0d4,2.1);sun.position.set(-70,110,60);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x668d4d),road=mat(0x45494a),line=mat(0xe4ddbb),wall=mat(0xc5b394),roof=mat(0x813f32),glass=mat(0x5c8793,.35),trunk=mat(0x62452e),leaf=mat(0x315d37),black=mat(0x171b1c),red=mat(0xa92e26),blue=mat(0x315a79);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+// Main rural road and branch roads
+box(0,.01,0,13,.12,520,road);box(0,.09,0,.18,.025,520,line);
+box(-65,.01,-55,130,.12,9,road);box(65,.01,75,130,.12,9,road);box(-110,.01,145,9,.12,130,road);
+// Houses and yards
+function house(x,z,scale=1){box(x,1.8,z,8*scale,3.6*scale,7*scale,wall);let r=new THREE.Mesh(new THREE.ConeGeometry(6*scale,3*scale,4),roof);r.position.set(x,5*scale,z);r.rotation.y=Math.PI/4;r.castShadow=true;scene.add(r);box(x-1,1.15,z+3.56,1.4*scale,2.3*scale,.15,blue);box(x+2,2.1,z+3.58,1.4*scale,1.1*scale,.16,glass);box(x-2,2.1,z+3.58,1.4*scale,1.1*scale,.16,glass);}
+[[-22,-35],[25,-65],[-30,45],[28,95],[-78,-42],[-92,45],[85,35],[115,90],[-145,120],[145,-115],[55,-160],[-45,180]].forEach((p,i)=>house(p[0],p[1],i%3===0?1.15:.85));
+function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.35*s,.5*s,4*s,7),trunk);t.position.set(x,2*s,z);t.castShadow=true;scene.add(t);let a=new THREE.Mesh(new THREE.ConeGeometry(2.4*s,6*s,7),leaf);a.position.set(x,6*s,z);a.castShadow=true;scene.add(a)}
+for(let i=0;i<180;i++){let x=(Math.sin(i*91.7)*.5+.5)*500-250,z=(Math.cos(i*37.2)*.5+.5)*500-250;if(Math.abs(x)<18||Math.abs(x+65)<7&&z>-60&&z<60)continue;tree(x,z,.65+(i%5)*.12)}
+// Simple roadside signs
+function sign(x,z,label){box(x,1.4,z,.22,2.8,.22,black);box(x,2.7,z,5,.9,.18,mat(0x356a48));}
+sign(-9,-12,'');sign(9,65,'');
+// Player car
+const car=new THREE.Group();scene.add(car);const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.3,.75,4.2),red);chassis.position.y=.9;chassis.castShadow=true;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.85,2.05),glass);cabin.position.set(0,1.65,-.25);car.add(cabin);
+for(let x of [-1.12,1.12])for(let z of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),black);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);car.add(w)}
+car.position.set(0,0,25);
+// Other parked vehicles
+function parked(x,z,color){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,4),mat(color));b.position.y=.8;g.add(b);let cab=new THREE.Mesh(new THREE.BoxGeometry(1.7,.7,1.8),glass);cab.position.set(0,1.5,-.2);g.add(cab);g.position.set(x,0,z);g.rotation.y=Math.PI/2;scene.add(g)}parked(-19,-38,0x315d88);parked(33,90,0x777777);parked(-85,48,0xb7b7b7);
+// Police vehicle follows after mission progress
+const police=new THREE.Group();scene.add(police);box(0,0,0,.1,.1,.1,black).visible=false;const pb=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,4),blue);pb.position.y=.8;police.add(pb);const pc=new THREE.Mesh(new THREE.BoxGeometry(1.7,.7,1.8),glass);pc.position.set(0,1.5,-.2);police.add(pc);const sir=new THREE.Mesh(new THREE.BoxGeometry(1,.18,.35),red);sir.position.y=2;police.add(sir);police.visible=false;
+let speed=0,heading=0,walk=false,gas=false,brake=false,left=false,right=false,mission=0,money=500,travel=0,policeActive=false;
+const $=id=>document.getElementById(id);function bind(id,fn){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();fn(true);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>fn(false)))}bind('gas',v=>gas=v);bind('brake',v=>brake=v);bind('left',v=>left=v);bind('right',v=>right=v);
+$('mode').onclick=()=>{walk=!walk;speed=0;$('mode').textContent=walk?'🚗 AUTO':'🚶‍♂️ PIESZO';$('hint').textContent=walk?'Tryb pieszy: użyj gazu, aby iść do przodu.':'Tryb jazdy: przytrzymaj gaz.'};
+$('mapbtn').onclick=()=>$('mapbox').style.display='block';$('closemap').onclick=()=>$('mapbox').style.display='none';
+$('play').onclick=()=>$('panel').style.display='none';
+$('mission').onclick=()=>{};
+function updateHud(){ $('money').textContent='💵 '+money+' zł';$('speed').textContent=Math.round(Math.abs(speed)*(walk?3.6:24))+' km/h'; }
+$('hint').textContent='Misja: przejedź 300 m. Sterowanie dotykowe.';
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(gas)speed=Math.min(walk?2.8:24,speed+(walk?5:12)*dt);else speed*=Math.pow(.985,dt*60);if(brake)speed*=Math.pow(.90,dt*60);let turn=(right?1:0)-(left?1:0);if(Math.abs(speed)>.12)heading+=turn*dt*(walk?1.5:1.05)*Math.sign(speed);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;travel+=Math.abs(speed)*dt;
+if(mission===0&&travel>300){mission=1;money+=300;$('mission').textContent='MISJA ZALICZONA: Pierwsza przejażdżka';$('hint').textContent='Zarobiłeś 300 zł. Kolejne zlecenia wkrótce!';updateHud()}
+if(policeActive){police.position.lerp(new THREE.Vector3(car.position.x+Math.sin(heading+Math.PI)*15,0,car.position.z+Math.cos(heading+Math.PI)*15),dt*.18);police.lookAt(car.position.x,0,car.position.z)}
+let target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,5.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,dt*4);camera.lookAt(car.position.x,1.1,car.position.z+Math.cos(heading)*8);updateHud();renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
